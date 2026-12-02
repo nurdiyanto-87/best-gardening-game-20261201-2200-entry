@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verdant Acres — a four-season gardening game</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #f3e9d2; }
+  body { width: 1280px; height: 800px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #3a2c1c; }
+  #app { display: flex; flex-direction: column; width: 1280px; height: 800px; }
+  /* Top bar: title, season calendar, coins. */
+  #topbar { height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 16px; background: #fff8ea; border-bottom: 2px solid #d9c39a; }
+  #titleBlock { width: 220px; }
+  #titleBlock h1 { margin: 0; font-size: 22px; letter-spacing: 1px; color: #2f7d32; }
+  #titleBlock p { margin: 0; font-size: 11px; color: #8a7a63; }
+  #calendar { flex: 1; display: flex; justify-content: center; gap: 10px; }
+  .season-chip { padding: 4px 10px; border-radius: 8px; background: #f0e6cf; border: 2px solid transparent; }
+  .season-chip.current { background: #fff3c4; border-color: #c9962e; }
+  .season-name { font-size: 12px; font-weight: 700; }
+  .season-dots { display: flex; gap: 3px; margin-top: 3px; }
+  .season-dot { width: 8px; height: 8px; border-radius: 50%; background: #d9c39a; display: inline-block; }
+  .season-dot.done { background: #5dbb45; }
+  .season-dot.today { background: #c9962e; outline: 2px solid #fff3c4; }
+  #dayBlock { text-align: right; }
+  #dayLabel { font-size: 18px; font-weight: 800; }
+  #seasonLabel { font-size: 12px; color: #8a7a63; }
+  #coinsBlock { width: 220px; text-align: right; }
+  #coinsLabel { font-size: 20px; font-weight: 800; color: #8a6d1a; }
+  #goalBar { height: 8px; background: #e8dcc0; border-radius: 4px; margin-top: 4px; overflow: hidden; }
+  #goalFill { height: 100%; background: #c9962e; width: 0; }
+  #goalLabel { font-size: 11px; color: #8a7a63; }
+  /* Middle row: seed pouch, garden, harvest basket. */
+  #middle { flex: 1; display: flex; }
+  aside { width: 210px; padding: 12px; background: #fff8ea; box-sizing: border-box; }
+  #seeds { border-right: 2px solid #d9c39a; }
+  #harvest { border-left: 2px solid #d9c39a; }
+  aside h2 { margin: 0 0 8px; font-size: 15px; color: #2f7d32; }
+  aside p.hint { font-size: 11px; color: #8a7a63; margin: 0 0 8px; }
+  .seed-row { display: flex; align-items: center; gap: 6px; padding: 7px 6px; border-radius: 8px; cursor: pointer; border: 2px solid transparent; margin-bottom: 4px; }
+  .seed-row:hover { background: #fdf3d8; }
+  .seed-row.selected { border-color: #2f7d32; background: #e8f5e0; }
+  .seed-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; border: 1px solid rgba(0,0,0,0.2); }
+  .seed-name { font-size: 13px; font-weight: 700; flex: 1; }
+  .seed-meta { font-size: 11px; color: #8a7a63; white-space: nowrap; }
+  .seed-owned { font-size: 13px; font-weight: 800; }
+  .seed-buy { font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 6px; border: 1px solid #c9962e; background: #fff3c4; cursor: pointer; }
+  .seed-buy:disabled { opacity: 0.4; cursor: default; }
+  .basket-row { display: flex; align-items: center; gap: 6px; padding: 6px; margin-bottom: 2px; }
+  .basket-count { margin-left: auto; font-weight: 800; }
+  #earnedLabel { font-size: 13px; font-weight: 700; margin: 8px 0 4px; }
+  #weatherLabel { font-size: 12px; margin: 8px 0 4px; font-weight: 700; }
+  #tipLine { font-size: 12px; line-height: 1.5; color: #6b5a41; }
+  #game { display: block; width: 860px; height: 656px; touch-action: none; cursor: pointer; }
+  /* Bottom toolbar. */
+  #toolbar { height: 80px; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: #fff8ea; border-top: 2px solid #d9c39a; }
+  .tool-btn { font-size: 14px; font-weight: 700; padding: 10px 14px; border-radius: 10px; border: 2px solid #d9c39a; background: #fff; cursor: pointer; }
+  .tool-btn.active { border-color: #2f7d32; background: #e8f5e0; }
+  .tool-btn kbd { font-size: 11px; color: #8a7a63; }
+  #messageLine { flex: 1; font-size: 13px; line-height: 1.4; color: #6b5a41; }
+  #waterLabel { font-size: 14px; font-weight: 800; color: #2f7aa5; white-space: nowrap; }
+  #endDay { font-size: 16px; font-weight: 800; padding: 12px 22px; border-radius: 10px; border: none; background: #2f7d32; color: #fff; cursor: pointer; }
+  #newGame { font-size: 13px; padding: 10px 14px; border-radius: 10px; border: 2px solid #d9c39a; background: #fff; cursor: pointer; }
+  /* Overlays. */
+  .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(58, 44, 28, 0.55); z-index: 10; }
+  .overlay-card { width: 560px; background: #fff8ea; border-radius: 16px; padding: 28px 32px; text-align: center; border: 3px solid #c9962e; }
+  .overlay-card h1 { margin: 0 0 8px; font-size: 34px; color: #2f7d32; }
+  .overlay-card p { font-size: 15px; line-height: 1.6; color: #6b5a41; }
+  .overlay-card .big-btn { font-size: 18px; font-weight: 800; padding: 14px 30px; border-radius: 12px; border: none; background: #2f7d32; color: #fff; cursor: pointer; margin-top: 8px; }
+  #bestLabel { font-size: 13px; color: #8a7a63; margin-top: 12px; }
+  /* Read aloud, never shown: the status line screen readers announce. */
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div id="titleBlock">
+      <h1>VERDANT ACRES</h1>
+      <p>a four-season gardening game</p>
+    </div>
+    <div id="calendar" aria-label="Season calendar"></div>
+    <div id="dayBlock">
+      <div id="dayLabel">Day 1</div>
+      <div id="seasonLabel">Spring</div>
+    </div>
+    <div id="coinsBlock">
+      <div id="coinsLabel">20 coins</div>
+      <div id="goalBar"><div id="goalFill"></div></div>
+      <div id="goalLabel">Goal 250 by day 30 · earned 0</div>
+    </div>
+  </header>
+  <div id="middle">
+    <aside id="seeds">
+      <h2>Seed Pouch</h2>
+      <p class="hint">Click a seed to plant it, or buy more. Keys 1–5 pick a seed.</p>
+      <div id="seedList"></div>
+    </aside>
+    <canvas id="game" aria-label="Verdant Acres: four garden beds. Click a plot to plant, water or harvest."></canvas>
+    <aside id="harvest">
+      <h2>Harvest Basket</h2>
+      <p class="hint">Ripe crops sell the moment you pick them.</p>
+      <div id="basketList"></div>
+      <div id="earnedLabel">0 coins earned</div>
+      <div id="weatherLabel">Weather: Sunny</div>
+      <p id="tipLine"></p>
+    </aside>
+  </div>
+  <footer id="toolbar">
+    <button class="tool-btn" id="toolCan" type="button">Watering Can <kbd>W</kbd></button>
+    <button class="tool-btn" id="toolHand" type="button">Harvest Hand <kbd>H</kbd></button>
+    <button class="tool-btn" id="toolShovel" type="button">Shovel <kbd>X</kbd></button>
+    <span id="messageLine"></span>
+    <span id="waterLabel">Water 6/6</span>
+    <button id="newGame" type="button">New Game</button>
+    <button id="endDay" type="button">End Day &#8594;</button>
+  </footer>
+</div>
+<div class="overlay" id="titleOverlay">
+  <div class="overlay-card">
+    <h1>VERDANT ACRES</h1>
+    <p><strong>Grow a garden through four seasons.</strong> Plant seeds in the beds, water them
+    so they grow overnight, and harvest when they ripen. Rain waters for free. Crops grow twice
+    as fast in the season they love — and pay two coins extra. The watering can holds
+    6 pours a morning, so choose which beds to tend. Reach <strong>250 coins by the
+    end of Autumn</strong> to win the Harvest Festival.</p>
+    <p>Mouse: click a seed, then a plot to plant. <strong>W</strong> watering can,
+    <strong>H</strong> harvest hand, <strong>X</strong> shovel, <strong>Space</strong> ends the day.</p>
+    <button class="big-btn" id="startBtn" type="button">Start Gardening</button>
+    <div id="bestLabel"></div>
+  </div>
+</div>
+<div class="overlay" id="festivalOverlay" style="display:none">
+  <div class="overlay-card">
+    <h1>HARVEST FESTIVAL!</h1>
+    <p id="festivalText"></p>
+    <button class="big-btn" id="keepPlaying" type="button">Keep Gardening</button>
+  </div>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
