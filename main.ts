@@ -1,3 +1,10 @@
+// Verdant Acres — the hand-in program for the "Make the best gardening game" entry.
+// The game itself lives in game/ (plain static files: index.html plus the ES modules
+// under game/src, no library and no network request) and its four screenshots live in
+// screenshots/ (the first by name is the cover). This program copies both folders to
+// /output and writes /output/dossier.json, the summary the judge reads, with the
+// vendored make.fun library. The shape follows the kit's starter main.ts; this header
+// and the entry's own files are what make it this entry's program.
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
